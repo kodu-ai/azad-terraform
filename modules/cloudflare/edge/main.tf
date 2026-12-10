@@ -40,15 +40,17 @@ locals {
     length(local.exact) > 0 ? ["(http.host in {${join(" ", [for host in local.exact : jsonencode(host)])}})"] : [],
     [for suffix in local.wildcards : "ends_with(http.host, ${jsonencode(suffix)})"],
   ))
-  # The API's signed upload, download, handoff, artifact upload and artifact
-  # preview links. The URL is the whole authorization, and agents call them
-  # from plain HTTP clients that Browser Integrity Check refuses with error
+  # The API's signed upload, download, handoff, data lake, artifact upload and
+  # artifact preview links. The URL is the whole authorization, and agents call
+  # them from plain HTTP clients that Browser Integrity Check refuses with error
   # 1010 before the API runs.
   capability_link_paths = [
     "/api/apps/files/uploads/",
     "/api/apps/files/downloads/",
     "/api/handoff/",
     "/api/mcp-results/download/",
+    "/api/datalake-downloads/",
+    "/api/datalake-transfers/",
     "/api/artifacts/uploads/",
     "/api/artifacts/previews/",
   ]
@@ -78,7 +80,7 @@ resource "cloudflare_ruleset" "ssl" {
       action            = "set_config"
       action_parameters = { bic = false }
       expression        = local.capability_link_expression
-      description       = "The API's signed file, handoff and artifact links skip Browser Integrity Check"
+      description       = "The API's signed file, handoff, data lake and artifact links skip Browser Integrity Check"
       enabled           = true
     },
   ]
