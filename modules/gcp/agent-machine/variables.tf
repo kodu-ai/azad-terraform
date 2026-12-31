@@ -50,3 +50,23 @@ variable "deletion_protection" {
   type        = bool
   default     = true
 }
+
+variable "ssh_key_algorithm" {
+  description = "SSH key algorithm for the machine's host and client keys: ECDSA (default, using ssh_ecdsa_curve) or ED25519 (to pin existing Ed25519 keys without unscheduled host-key rotation)."
+  type        = string
+  default     = "ECDSA"
+  validation {
+    condition     = contains(["ECDSA", "ED25519"], var.ssh_key_algorithm)
+    error_message = "Use ECDSA or ED25519."
+  }
+}
+
+variable "ssh_ecdsa_curve" {
+  description = "ECDSA curve for the machine's SSH host and client keys when ssh_key_algorithm is ECDSA."
+  type        = string
+  default     = "P384"
+  validation {
+    condition     = contains(["P256", "P384", "P521"], var.ssh_ecdsa_curve)
+    error_message = "Use P256, P384 or P521."
+  }
+}

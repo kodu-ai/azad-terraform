@@ -260,13 +260,14 @@ module "dns" {
 }
 
 module "edge" {
-  source          = "../../modules/cloudflare/edge"
-  count           = local.dns && var.cloudflare_proxy ? 1 : 0
-  zone_id         = var.cloudflare_zone_id
-  hosts           = [var.web_host, local.api_host, local.apps_host]
-  api_host        = local.api_host
-  origin_address  = local.origin_address
-  manage_ssl_rule = var.manage_ssl_rule
+  source             = "../../modules/cloudflare/edge"
+  count              = local.dns && var.cloudflare_proxy ? 1 : 0
+  zone_id            = var.cloudflare_zone_id
+  hosts              = [var.web_host, local.api_host, local.apps_host]
+  api_host           = local.api_host
+  origin_address     = local.origin_address
+  manage_ssl_rule    = var.manage_ssl_rule
+  origin_ecdsa_curve = var.origin_ecdsa_curve
 }
 
 module "api" {
@@ -396,6 +397,8 @@ module "agent_machine" {
   name                = var.name
   machine_type        = var.agent_machine.machine_type
   disk_size_gb        = var.agent_machine.disk_size_gb
+  ssh_key_algorithm   = var.agent_machine.ssh_key_algorithm
+  ssh_ecdsa_curve     = var.agent_machine.ssh_ecdsa_curve
   network             = module.gke.network.network
   subnetwork          = module.gke.network.subnetwork
   ssh_source_ranges   = [module.gke.network.pod_cidr]

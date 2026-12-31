@@ -35,3 +35,13 @@ variable "manage_ssl_rule" {
   type        = bool
   default     = true
 }
+
+variable "origin_ecdsa_curve" {
+  description = "ECDSA curve for the Origin CA private key: P384 (default) or P256 (to pin an existing P-256 origin certificate until you are ready to rotate)."
+  type        = string
+  default     = "P384"
+  validation {
+    condition     = contains(["P256", "P384"], var.origin_ecdsa_curve)
+    error_message = "Use P256 or P384."
+  }
+}

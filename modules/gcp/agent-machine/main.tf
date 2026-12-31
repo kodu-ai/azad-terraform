@@ -12,28 +12,43 @@ data "google_compute_zones" "available" {
 # so the API pins it from the first connection instead of trusting it on first
 # use.
 resource "tls_private_key" "client" {
-  algorithm = "ED25519"
+  algorithm   = var.ssh_key_algorithm
+  ecdsa_curve = var.ssh_key_algorithm == "ECDSA" ? var.ssh_ecdsa_curve : null
 }
 
 resource "tls_private_key" "host" {
-  algorithm = "ED25519"
+  algorithm   = var.ssh_key_algorithm
+  ecdsa_curve = var.ssh_key_algorithm == "ECDSA" ? var.ssh_ecdsa_curve : null
 }
 
 locals {
-  tag = "${var.name}-agents"
+  tag           = "${var.name}-agents"
+  host_key_path = var.ssh_key_algorithm == "ECDSA" ? "/etc/ssh/ssh_host_ecdsa_key" : "/etc/ssh/ssh_host_ed25519_key"
   # Installs the generated host key on every boot (after the guest agent's own
-  # first-boot keys) and allows key sign-in only.
+  # first-boot keys), allows key sign-in only, and drops 128-bit classical KEX
+  # algorithms so OpenSSH prefers hybrid PQ / P-384+ KEX (falling back safely
+  # if sshd -t rejects the KexAlgorithms directive).
   startup_script = <<-SCRIPT
     #!/bin/bash
     set -euo pipefail
     umask 077
+    host_key="${local.host_key_path}"
     curl -fsS -H 'Metadata-Flavor: Google' \
       http://metadata.google.internal/computeMetadata/v1/instance/attributes/azad-host-key \
-      > /etc/ssh/ssh_host_ed25519_key
-    ssh-keygen -y -f /etc/ssh/ssh_host_ed25519_key > /etc/ssh/ssh_host_ed25519_key.pub
-    chmod 644 /etc/ssh/ssh_host_ed25519_key.pub
-    printf 'HostKey /etc/ssh/ssh_host_ed25519_key\nPasswordAuthentication no\nKbdInteractiveAuthentication no\n' \
+      > "$host_key.tmp"
+    chmod 600 "$host_key.tmp"
+    mv "$host_key.tmp" "$host_key"
+    ssh-keygen -y -f "$host_key" > "$host_key.pub"
+    chmod 644 "$host_key.pub"
+    install -d -m 0755 /run/sshd
+    sshd_bin="$(command -v sshd || echo /usr/sbin/sshd)"
+    base_config=$(printf 'HostKey %s\nPasswordAuthentication no\nKbdInteractiveAuthentication no\n' "$host_key")
+    printf '%s\nKexAlgorithms -curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256\n' "$base_config" \
       > /etc/ssh/sshd_config.d/10-azad.conf
+    if ! "$sshd_bin" -t; then
+      printf '%s\n' "$base_config" > /etc/ssh/sshd_config.d/10-azad.conf
+      "$sshd_bin" -t
+    fi
     systemctl try-reload-or-restart ssh.service
   SCRIPT
 }
