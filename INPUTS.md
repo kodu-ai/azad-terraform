@@ -171,12 +171,12 @@ point-in-time recovery, and accepts only encrypted connections.
 | `database` | No | `tier`, `disk_size_gb`, `backups`, `flags` | `db-custom-1-3840`, 10 GB, backups on |
 | `api_replicas` | No | API fleet nodes | `2` |
 | `disk_backups` | No (setup, `--disk-backups`) | Backup for GKE `schedule` (`hourly`, `daily`, `weekly`, `off`) and `retain_days` | `daily`, 7 days |
-| `agent_machine` | No (setup, `--agent-machine`) | `machine_type`, `label` and `disk_size_gb` of a VM for agents | none |
+| `agent_machine` | No (setup, `--agent-machine`) | `machine_type`, `label`, `disk_size_gb`, `ssh_key_algorithm` (`ECDSA` or `ED25519`) and `ssh_ecdsa_curve` (`P256`, `P384`, `P521`) of a VM for agents | none (defaults: `100` GB, `ECDSA`, `P384`) |
 | `clerk_dns` | No (setup) | Clerk's production CNAMEs that DNS still lacks | `null` |
 | `clerk_application` | No (setup) | The Clerk application an evaluation install deletes on destroy | `null` |
 | `updater_image` | No (default: the image azad 0.2.0 published) | The updater image, pinned by digest. It turns on release updates from the console: each update runs as a Kubernetes Job in the cluster ([docs/google-cloud.md](docs/google-cloud.md#release-updates-from-the-console)). `null` keeps updates to `azad update` | `null`; `ghcr.io/kodu-ai/azad-updater@sha256:…` |
 | `install_bucket` | No (the driver passes it) | The installation's state bucket. `gcp.ts` sets it on every Terraform run (`TF_VAR_install_bucket`); the updater's grants name it | |
-| `cloudflare_proxy`, `manage_ssl_rule` | No | Proxy the hostnames through Cloudflare with an Origin CA certificate | `false`, `true` |
+| `cloudflare_proxy`, `manage_ssl_rule`, `origin_ecdsa_curve` | No | Proxy the hostnames through Cloudflare with an Origin CA certificate (`P384` or `P256`) | `false`, `true`, `P384` |
 | `proxy_only_subnet_range` | No | The load balancer's proxy-only subnet; `null` to share the region's existing one | `10.127.0.0/23` |
 | `ready_timeout_minutes` | No | How long DNS and deploys wait for the load balancer and the new revision | `45` |
 | `ssh_allowed_private_cidrs` | No | More private networks the API may SSH into | `[]` |

@@ -48,6 +48,16 @@ variable "manage_ssl_rule" {
   default     = true
 }
 
+variable "origin_ecdsa_curve" {
+  description = "With cloudflare_proxy: ECDSA curve for the Origin CA private key (P384 or P256). Existing proxied installations can pin P256 until ready to rotate."
+  type        = string
+  default     = "P384"
+  validation {
+    condition     = contains(["P256", "P384"], var.origin_ecdsa_curve)
+    error_message = "Use P256 or P384."
+  }
+}
+
 variable "api_replicas" {
   description = "API fleet nodes."
   type        = number
@@ -135,13 +145,23 @@ variable "disk_backups" {
 }
 
 variable "agent_machine" {
-  description = "One Compute Engine machine for agents (modules/gcp/agent-machine), connected in project setup as \"A server over SSH\" with the agent_machine outputs. label describes its size, e.g. \"8 vCPU · 16 GB\". Null creates none."
+  description = "One Compute Engine machine for agents (modules/gcp/agent-machine), connected in project setup as \"A server over SSH\" with the agent_machine outputs. label describes its size, e.g. \"8 vCPU · 16 GB\". ssh_key_algorithm defaults to ECDSA with ssh_ecdsa_curve P384; existing installations can pin ED25519 to avoid unscheduled host-key rotation. Null creates none."
   type = object({
-    machine_type = string
-    label        = string
-    disk_size_gb = optional(number, 100)
+    machine_type      = string
+    label             = string
+    disk_size_gb      = optional(number, 100)
+    ssh_key_algorithm = optional(string, "ECDSA")
+    ssh_ecdsa_curve   = optional(string, "P384")
   })
   default = null
+  validation {
+    condition     = var.agent_machine == null || contains(["ECDSA", "ED25519"], var.agent_machine.ssh_key_algorithm)
+    error_message = "Use ECDSA or ED25519 for agent_machine.ssh_key_algorithm."
+  }
+  validation {
+    condition     = var.agent_machine == null || contains(["P256", "P384", "P521"], var.agent_machine.ssh_ecdsa_curve)
+    error_message = "Use P256, P384 or P521 for agent_machine.ssh_ecdsa_curve."
+  }
 }
 
 variable "ssh_allowed_private_cidrs" {

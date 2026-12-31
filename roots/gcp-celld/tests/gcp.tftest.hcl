@@ -105,6 +105,31 @@ run "cloudflare_proxy_with_origin_certificate" {
     condition     = length(terraform_data.load_balancer_ready) == 1
     error_message = "Proxied hostnames also move only once the load balancer serves them."
   }
+  assert {
+    condition     = var.origin_ecdsa_curve == "P384"
+    error_message = "New proxied installs default to a P-384 Origin CA key."
+  }
+}
+
+run "cloudflare_proxy_can_pin_p256_origin_curve" {
+  command = plan
+  variables {
+    cloudflare_proxy   = true
+    origin_ecdsa_curve = "P256"
+  }
+  assert {
+    condition     = length(module.edge) == 1 && var.origin_ecdsa_curve == "P256"
+    error_message = "Existing proxied installs can pin P256 until ready to rotate."
+  }
+}
+
+run "origin_ecdsa_curve_rejects_unsupported_values" {
+  command = plan
+  variables {
+    cloudflare_proxy   = true
+    origin_ecdsa_curve = "P521"
+  }
+  expect_failures = [var.origin_ecdsa_curve]
 }
 
 run "no_dns_serves_plain_http_for_evaluation" {
@@ -311,6 +336,57 @@ run "a_chosen_agent_machine_runs_beside_the_cluster" {
     condition     = module.gke.network.pod_cidr == "10.80.0.0/17"
     error_message = "SSH to the machine is opened to the cluster's pod range only."
   }
+  assert {
+    condition     = var.agent_machine.ssh_key_algorithm == "ECDSA" && var.agent_machine.ssh_ecdsa_curve == "P384"
+    error_message = "New agent machines default to ECDSA P-384 SSH keys."
+  }
+}
+
+run "an_existing_agent_machine_can_pin_ed25519" {
+  command = plan
+  variables {
+    agent_machine = {
+      machine_type      = "n2-custom-8-16384"
+      label             = "8 vCPU · 16 GB"
+      ssh_key_algorithm = "ED25519"
+    }
+  }
+  override_resource {
+    target          = module.gke.google_container_cluster.celld
+    override_during = plan
+    values = {
+      subnetwork        = "projects/customer-project/regions/me-central1/subnetworks/default"
+      cluster_ipv4_cidr = "10.80.0.0/17"
+    }
+  }
+  assert {
+    condition     = length(module.agent_machine) == 1 && var.agent_machine.ssh_key_algorithm == "ED25519"
+    error_message = "Existing installs can pin ED25519 on the agent machine."
+  }
+}
+
+run "agent_machine_rejects_unsupported_ssh_algorithm" {
+  command = plan
+  variables {
+    agent_machine = {
+      machine_type      = "n2-custom-8-16384"
+      label             = "8 vCPU · 16 GB"
+      ssh_key_algorithm = "RSA"
+    }
+  }
+  expect_failures = [var.agent_machine]
+}
+
+run "agent_machine_rejects_unsupported_ssh_ecdsa_curve" {
+  command = plan
+  variables {
+    agent_machine = {
+      machine_type    = "n2-custom-8-16384"
+      label           = "8 vCPU · 16 GB"
+      ssh_ecdsa_curve = "P224"
+    }
+  }
+  expect_failures = [var.agent_machine]
 }
 
 run "the_api_may_ssh_into_the_cluster_subnet" {

@@ -38,3 +38,34 @@ run "the_api_host_is_one_of_the_hosts" {
   }
   expect_failures = [var.api_host]
 }
+
+run "origin_key_defaults_to_p384" {
+  command = plan
+  assert {
+    condition     = tls_private_key.origin.algorithm == "ECDSA" && tls_private_key.origin.ecdsa_curve == "P384"
+    error_message = "New Origin CA keys default to ECDSA P-384."
+  }
+  assert {
+    condition     = cloudflare_origin_ca_certificate.origin.request_type == "origin-ecc"
+    error_message = "The Origin CA certificate request uses origin-ecc."
+  }
+}
+
+run "existing_installs_can_pin_p256" {
+  command = plan
+  variables {
+    origin_ecdsa_curve = "P256"
+  }
+  assert {
+    condition     = tls_private_key.origin.algorithm == "ECDSA" && tls_private_key.origin.ecdsa_curve == "P256"
+    error_message = "Existing installs can pin P256 until they are ready to rotate."
+  }
+}
+
+run "origin_curve_rejects_unsupported_values" {
+  command = plan
+  variables {
+    origin_ecdsa_curve = "P521"
+  }
+  expect_failures = [var.origin_ecdsa_curve]
+}

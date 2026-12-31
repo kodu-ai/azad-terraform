@@ -4,7 +4,11 @@
 
 resource "tls_private_key" "origin" {
   algorithm   = "ECDSA"
-  ecdsa_curve = "P256"
+  ecdsa_curve = var.origin_ecdsa_curve
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "tls_cert_request" "origin" {
@@ -13,6 +17,10 @@ resource "tls_cert_request" "origin" {
   subject {
     common_name = var.hosts[0]
   }
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "cloudflare_origin_ca_certificate" "origin" {
@@ -20,6 +28,10 @@ resource "cloudflare_origin_ca_certificate" "origin" {
   hostnames          = var.hosts
   request_type       = "origin-ecc"
   requested_validity = 5475
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "cloudflare_dns_record" "origin" {

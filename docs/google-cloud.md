@@ -109,7 +109,8 @@ plan and apply:
 | `api_replicas` | `2` | API fleet nodes |
 | `disk_backups` | `daily` | Backup for GKE schedule and `retain_days` |
 | `agent_machine.disk_size_gb` | `100` | The agent machine's disk |
-| `cloudflare_proxy`, `manage_ssl_rule` | `false`, `true` | Proxy the hostnames through Cloudflare with an Origin CA certificate |
+| `agent_machine.ssh_key_algorithm`, `agent_machine.ssh_ecdsa_curve` | `ECDSA`, `P384` | Agent machine SSH host and client key type (`ECDSA` or `ED25519`; pin `ED25519` on existing installs to avoid host-key rotation) |
+| `cloudflare_proxy`, `manage_ssl_rule`, `origin_ecdsa_curve` | `false`, `true`, `P384` | Proxy the hostnames through Cloudflare with an Origin CA certificate (`P384` or `P256`; pin `P256` on existing proxied installs until ready to rotate) |
 | `proxy_only_subnet_range` | `10.127.0.0/23` | The load balancer's proxy-only subnet; `null` to share one |
 | `ready_timeout_minutes` | `45` | How long DNS and deploys wait for the load balancer and the new revision |
 | `ssh_allowed_private_cidrs` | `[]` | More private networks the API may SSH into |
